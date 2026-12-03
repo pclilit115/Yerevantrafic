@@ -42,6 +42,7 @@ h3:first-child{margin-top:2px}
 .btn.red.on{background:var(--bus);border-color:var(--bus);color:#fff}
 .btn:focus-visible,.ib:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn small{font-weight:400;opacity:.75;display:block;font-size:11px}
+a.btn{display:block;text-decoration:none;margin:10px 0 4px}
 .sl{margin:10px 0 4px}
 .sl label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px}
 .sl label b{font-family:"JetBrains Mono",monospace;font-weight:500;color:var(--acc)}
@@ -192,6 +193,7 @@ th{color:var(--mute);font-weight:600}
    <div class="row" id="scen"><button class="btn red" data-s="today">Այսօր<small>գործող գծեր</small></button><button class="btn red on" data-s="prop">Առաջարկ<small>3 երթուղու գծեր</small></button></div>
    <label class="tg"><input type="checkbox" id="taxibus" checked> Տաքսիները կարող են երթևեկել ավտոբուսի գծով</label>
    <p class="note">Ավտոբուսի գծում տաքսին ու ՀՏ-ն շարժվում են ինչպես ոչ պիկային ժամին՝ ցանկացած ժամի. լուսացույցը նրանց համար կանաչ է դառնում 8 վ շուտ և մնում 8 վ ավելի (առաջնահերթություն), իսկ կանգառում կանգնած ավտոբուսը գիծը չի փակում (կանգառի գրպան)։</p>
+   <a class="btn" href="https://pclilit115.github.io/TaxiBasa/" target="_blank" rel="noopener">Տաքսու լիցենզիաների ռեեստր ↗<small>Ավտոբուսային գծերով երթևեկելու թույլտվություններ</small></a>
    <div id="routes"></div>
    <div class="sl"><label>Ավտոբուսների միջակայք <b id="v-head">6 ր</b></label><input type="range" id="head" min="2" max="20" step="1" value="6"></div>
    <div class="sl"><label>Կանգառում կանգ <b id="v-dwell">12 վ</b></label><input type="range" id="dwell" min="0" max="60" step="1" value="12"></div>

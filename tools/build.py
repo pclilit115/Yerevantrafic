@@ -1,19 +1,26 @@
 """Build compact network for the Yerevan 3D traffic sim.
-Inputs: data/roads.json, data/corridor.json, data/kml.json
-Output: out/net.json
-"""
-import json, math, heapq, collections, re
+Inputs: tools/data/roads.json, tools/data/corridor*.json, tools/data/kml.json
+Output: net.json in the repo root (the file index.html loads)
 
-R = json.load(open('data4/roads.json'))
-COR = json.load(open('data/corridor.json'))
-K = json.load(open('data/kml.json'))
+Usage: python3 tools/build.py   (works from any directory)
+"""
+import json, math, heapq, collections, re, os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, 'data')
+OUT = os.path.join(os.path.dirname(HERE), 'net.json')
+def load(name): return json.load(open(os.path.join(DATA, name), encoding='utf8'))
+
+R = load('roads.json')
+COR = load('corridor.json')
+K = load('kml.json')
 
 coords = R['coords']
 nodes = [(coords[i], coords[i + 1]) for i in range(0, len(coords), 2)]
 key = {p: i for i, p in enumerate(nodes)}
 ways = [[t, n] for t, n in R['ways']]
 _seen = set(tuple(nodes[i] for i in n) for t, n in ways)
-COR = COR + json.load(open('data/corridor2.json')) + json.load(open('data/corridor3.json'))
+COR = COR + load('corridor2.json') + load('corridor3.json')
 for t, pts in COR:
     _k = tuple(map(tuple, pts))
     if _k in _seen: continue
@@ -399,7 +406,5 @@ out = {
     'districts': R['districts'],
     'kml': [{'n': l['name'].split('\n')[0], 'd': l['desc'], 'c': l['color'], 'p': [[round(a), round(b)] for a, b in l['pts']]} for l in lines],
 }
-import os
-os.makedirs('out', exist_ok=True)
-json.dump(out, open('out/net.json', 'w'), ensure_ascii=False, separators=(',', ':'))
-print('net.json', os.path.getsize('out/net.json'))
+json.dump(out, open(OUT, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+print('wrote', OUT, os.path.getsize(OUT))

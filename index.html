@@ -462,17 +462,28 @@ function applyScenario(){
  const p=[],q=[],pn=[];
  links.forEach(L=>{if(L.bus){const o=off(L,0);ribbon(L,o-LW/2+.15,o+LW/2-.1,.05,busToday.has(L.i)?p:pn)}
   if(S.scen==='prop'&&L.imp&&L.n>=2&&routeLinkSet.has(L)){const o=off(L,0);ribbon(L,o-LW/2+.15,o+LW/2-.1,.04,q)}});
- const hp=[],hpn=[],ep=[];links.forEach(L=>{if(!L.bus)return;const o=off(L,0);ribbon(L,o-LW/2-2.2,o+LW/2+2.2,.03,busToday.has(L.i)?hp:hpn);
-  for(const e of [o-LW/2+.15,o+LW/2-.1])for(let j=0;j<L.xs.length-1;j++){const a=posAt(L,L.cum[j]+.01,e,{}),b=posAt(L,L.cum[j+1]-.01,e,{});ep.push(a.x,.12,a.z,b.x,.12,b.z)}});
- const bm=(pos,c,op)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,transparent:op<1,opacity:op,side:THREE.DoubleSide,fog:false}))};
- busMesh=new THREE.Group();
- const haloE=flat(bm(hp,0x2bff6a,.28),-1.6),haloP=flat(bm(hpn,0xa98bff,.3),-1.6);haloE.userData.halo=haloP.userData.halo=true;
- const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ep,3));const edge=flat(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.85})),-1.4);
- busMesh.add(haloE,haloP,flat(bm(p,0x22e05e,1),-1.5),flat(bm(pn,0x9473ff,1),-1.5),edge);scene.add(busMesh);busGlow();
+ // --- bus lanes: bright fill + white edges + zoom-adaptive glow (near/mid/far widths) + "BUS" road markings
+ const W3=[2.5,9,30],HE=[[],[],[]],HP=[[],[],[]],ep=[],mk=[];
+ links.forEach(L=>{if(!L.bus)return;const o=off(L,0);const tod=busToday.has(L.i);
+  W3.forEach((w,i)=>ribbon(L,o-LW/2-w,o+LW/2+w,.02+i*.005,(tod?HE:HP)[i]));
+  for(const e of [o-LW/2+.15,o+LW/2-.1])for(let j=0;j<L.xs.length-1;j++){const a=posAt(L,L.cum[j]+.01,e,{}),b=posAt(L,L.cum[j+1]-.01,e,{});ep.push(a.x,.14,a.z,b.x,.14,b.z)}
+  for(let d=25;d<L.len-10;d+=70){const q2=posAt(L,d,o,{});mk.push([q2.x,q2.z,Math.atan2(q2.dx,q2.dz),tod])}});
+ const bm=(pos,c,op)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));return new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c,transparent:op<1,opacity:op,side:THREE.DoubleSide,fog:false,depthTest:true}))};
+ busMesh=new THREE.Group();busMesh.userData.halos=[];
+ W3.forEach((w,i)=>{const e=flat(bm(HE[i],0x00e050,.4),-1.6-i*.01),pp=flat(bm(HP[i],0x7a3cff,.42),-1.6-i*.01);e.userData.lv=pp.userData.lv=i;e.userData.base=.42;pp.userData.base=.46;busMesh.add(e,pp);busMesh.userData.halos.push(e,pp)});
+ const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ep,3));const edge=flat(new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.95})),-1.15);
+ busMesh.add(flat(bm(p,0x18f060,.97),-1.2),flat(bm(pn,0x8a4dff,.97),-1.2),edge);
+ if(mk.length){if(!window._busTex){const c=document.createElement('canvas');c.width=64;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.font='bold 46px sans-serif';x.textAlign='center';x.save();x.translate(32,80);x.rotate(-Math.PI/2);x.fillText('BUS',0,16);x.restore();window._busTex=new THREE.CanvasTexture(c)}
+  const g=new THREE.PlaneGeometry(2.2,5.5);g.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:window._busTex,transparent:true,depthWrite:false,fog:false}),mk.length);
+  const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),V=new THREE.Vector3(),SC=new THREE.Vector3(1,1,1);mk.forEach((m,i)=>{Q.setFromAxisAngle(Y,m[2]+Math.PI);V.set(m[0],.2,m[1]);M.compose(V,Q,SC);im.setMatrixAt(i,M)});
+  im.renderOrder=-1.1;busMesh.add(im);busMesh.userData.marks=im}
+ scene.add(busMesh);busGlow();
  impMesh=flat(mkMesh(q,0x9a9a9a,{transparent:true,opacity:.7}),-3);scene.add(impMesh);
  refreshParking();
 }
-function busGlow(){if(!busMesh)return;const h=(S.t%86400)/3600;const night=h<6.5||h>=19;const far=cam.dist>2500;busMesh.children.forEach(m=>{if(m.userData.halo){m.material.opacity=(night?.55:.28)+(far?.2:0);m.scale.y=1}})}
+function busGlow(){if(!busMesh)return;const h=(S.t%86400)/3600;const night=h<6.5||h>=19;const d=cam.dist;const lv=d<450?0:d<3800?1:2;
+ const pulse=.78+.22*Math.sin(performance.now()/420);busMesh.userData.halos.forEach(m=>{m.visible=m.userData.lv===lv;m.material.opacity=Math.min(.9,m.userData.base*(night?1.5:1)*(lv===2?1.25:1)*pulse)});
+ if(busMesh.userData.marks)busMesh.userData.marks.visible=d<900}
 const routeLinkSet=new Set();routes.forEach(r=>r.dirs.forEach(d=>d.path.forEach(L=>routeLinkSet.add(L))));
 // route ribbons
 const routeMeshes=routes.map(r=>{const g=new THREE.Group();r.dirs.forEach(d=>{const p=[];d.path.forEach(L=>{const o=off(L,0);ribbon(L,o-.45,o+.45,.25,p)});const m=flat(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(p,3)),new THREE.MeshBasicMaterial({color:new THREE.Color(r.color),side:THREE.DoubleSide,transparent:true,opacity:.9})),-1.3);g.add(m)});scene.add(g);return g});
@@ -1013,7 +1024,7 @@ function frame(now){
  sigT+=rdt;if(sigT>.25){sigT=0;drawSignals()}
  lightT+=rdt;if(lightT>1){lightT=0;lighting();hud();updateCongestion();links.forEach(L=>{L.vs*=.5;L.vn*=.5})}
  {const k=Math.max(1,cam.dist/500);abMk.A.scale.setScalar(k);abMk.B.scale.setScalar(k)}
- applyCam();renderer.render(scene,camera);const _t3=performance.now();PERF.sim=PERF.sim*.9+(_t1-_t0)*.1;PERF.draw=PERF.draw*.9+(_t2-_t1)*.1;PERF.render=PERF.render*.9+(_t3-_t2)*.1;requestAnimationFrame(frame);
+ busGlow();applyCam();renderer.render(scene,camera);const _t3=performance.now();PERF.sim=PERF.sim*.9+(_t1-_t0)*.1;PERF.draw=PERF.draw*.9+(_t2-_t1)*.1;PERF.render=PERF.render*.9+(_t3-_t2)*.1;requestAnimationFrame(frame);
 }
 window.SIM={runAB,shortestPath,tripTime,lastAB:()=>lastAB,S,veh,cam,links,count,stats,PERF,stepSim,manageSpawns,startPair,routes,pairs,sigs,districts,removeVeh};renderData();hud();requestAnimationFrame(frame);
 }
